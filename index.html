@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Interview System — Corporate Site</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans JP', sans-serif; background: #080810; color: #fff; min-height: 100vh; padding: 16px; }
+  .ff { font-family: 'Space Grotesk', sans-serif; }
+
+  .header { background: linear-gradient(135deg,#0d0d2b,#080810); border: 1px solid rgba(0,212,255,.2); border-radius: 14px; padding: 16px 20px; margin-bottom: 12px; position: relative; overflow: hidden; }
+  .header::before { content:''; position:absolute; top:-40px; right:-40px; width:180px; height:180px; background:radial-gradient(circle,rgba(0,212,255,.07),transparent 70%); pointer-events:none; }
+  .header-inner { display:flex; justify-content:space-between; align-items:center; }
+  .header-label { font-size:9px; letter-spacing:4px; color:#00d4ff; font-weight:700; margin-bottom:5px; text-transform:uppercase; }
+  .header-title { font-size:18px; font-weight:700; letter-spacing:-.5px; }
+  .header-sub { font-size:11px; color:#444; margin-top:3px; }
+  .header-btns { display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
+  .btn-sm { border-radius:8px; padding:5px 10px; font-size:11px; cursor:pointer; }
+  .btn-gas { background:rgba(0,212,255,.08); border:1px solid rgba(0,212,255,.25); color:#00d4ff; }
+  .btn-reset { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); color:#555; display:none; }
+
+  .gas-panel { background:rgba(0,212,255,.05); border:1px solid rgba(0,212,255,.2); border-radius:12px; padding:14px; margin-bottom:12px; display:none; }
+  .gas-label { font-size:12px; font-weight:700; color:#00d4ff; margin-bottom:8px; }
+  .gas-row { display:flex; gap:8px; }
+  .gas-input { flex:1; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:8px; padding:8px 12px; color:#fff; font-size:12px; outline:none; font-family:inherit; }
+  .gas-save { background:#00d4ff; border:none; border-radius:8px; padding:8px 16px; color:#080810; font-weight:700; font-size:12px; cursor:pointer; }
+  .gas-hint { font-size:10px; color:#444; margin-top:6px; }
+
+  .progress-wrap { background:rgba(255,255,255,.02); border-radius:10px; padding:9px 14px; margin-bottom:12px; display:flex; align-items:center; gap:12px; }
+  .progress-bar { flex:1; background:rgba(255,255,255,.07); border-radius:99px; height:3px; }
+  .progress-fill { background:linear-gradient(90deg,#00d4ff,#7b2ff7); height:100%; border-radius:99px; width:0%; transition:width .6s ease; }
+  .progress-label { font-size:11px; color:#444; white-space:nowrap; }
+
+  .phase-tag { display:inline-block; font-size:9px; font-weight:700; letter-spacing:2px; padding:2px 8px; border-radius:99px; margin-left:8px; text-transform:uppercase; vertical-align:middle; }
+  .phase-interview { background:rgba(0,212,255,.15); color:#00d4ff; }
+  .phase-generating { background:rgba(123,47,247,.2); color:#a78bfa; }
+  .phase-done { background:rgba(0,200,83,.15); color:#69f0ae; }
+
+  .chat-wrap { background:rgba(255,255,255,.02); border:1px solid rgba(255,255,255,.05); border-radius:12px; padding:14px; margin-bottom:12px; max-height:380px; overflow-y:auto; scroll-behavior:smooth; }
+  .msg-row { display:flex; margin-bottom:12px; }
+  .msg-row.user { justify-content:flex-end; }
+  .msg-avatar { width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,#00d4ff,#7b2ff7); display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-right:8px; font-size:13px; }
+  .msg-bubble { max-width:80%; padding:10px 14px; font-size:13px; line-height:1.85; white-space:pre-wrap; border-radius:16px 16px 16px 4px; background:rgba(255,255,255,.05); color:#ccc; border:1px solid rgba(255,255,255,.07); }
+  .msg-bubble.user { border-radius:16px 16px 4px 16px; background:linear-gradient(135deg,#7b2ff7,#5a1fd1); color:#fff; border:none; }
+  .dots { display:flex; gap:5px; align-items:center; padding:6px 2px; }
+  .dot { width:7px; height:7px; border-radius:50%; background:#00d4ff; animation:pulse 1.2s infinite; }
+  .dot:nth-child(2){animation-delay:.2s} .dot:nth-child(3){animation-delay:.4s}
+
+  .input-area { margin-bottom:12px; }
+  .input-row { display:flex; gap:8px; }
+  textarea { flex:1; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:10px 12px; color:#fff; font-size:13px; resize:none; height:80px; outline:none; font-family:inherit; transition:border-color .2s; }
+  textarea:focus { border-color:rgba(0,212,255,.4); }
+  textarea:disabled { opacity:.4; }
+  .btn-send { background:linear-gradient(135deg,#00d4ff,#7b2ff7); border:none; border-radius:10px; padding:0 18px; color:#080810; font-weight:700; font-size:13px; cursor:pointer; font-family:'Space Grotesk',sans-serif; letter-spacing:1px; }
+  .btn-send:disabled { opacity:.3; cursor:not-allowed; }
+
+  .result-wrap { background:rgba(255,255,255,.02); border:1px solid rgba(255,255,255,.07); border-radius:12px; padding:16px; display:none; margin-top:12px; }
+  .result-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .result-title { font-size:13px; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
+  .result-group { font-size:11px; color:#00d4ff; margin-top:2px; }
+  .btn-save { background:linear-gradient(135deg,#00d4ff,#7b2ff7); border:none; border-radius:10px; padding:9px 16px; color:#080810; font-weight:700; font-size:11px; cursor:pointer; font-family:'Space Grotesk',sans-serif; letter-spacing:1px; text-transform:uppercase; }
+  .btn-save.no-url { background:rgba(0,212,255,.12); border:1.5px solid rgba(0,212,255,.35); color:#00d4ff; }
+  .btn-save.success { background:linear-gradient(135deg,#00c853,#69f0ae); color:#080810; }
+  .btn-save.error-st { background:#e74c3c; color:#fff; }
+
+  .alert { border-radius:8px; padding:9px 12px; margin-bottom:12px; font-size:11px; line-height:1.6; }
+  .alert.info { background:rgba(0,212,255,.07); border:1px solid rgba(0,212,255,.2); color:#00d4ff; }
+  .alert.success { background:rgba(0,200,83,.08); border:1px solid rgba(0,200,83,.25); color:#69f0ae; }
+  .alert.error { background:rgba(231,76,60,.1); border:1px solid rgba(231,76,60,.3); color:#e74c3c; }
+
+  .tabs { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:12px; }
+  .tab-btn { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07); border-radius:6px; padding:4px 12px; color:#555; font-size:10px; font-weight:700; cursor:pointer; font-family:'Space Grotesk',sans-serif; letter-spacing:1.5px; text-transform:uppercase; transition:all .2s; }
+  .tab-btn.active { background:linear-gradient(135deg,#00d4ff,#7b2ff7); border-color:transparent; color:#080810; }
+  .tab-content { max-height:300px; overflow-y:auto; }
+  .card { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:12px 14px; margin-bottom:8px; }
+  .card-label { font-size:10px; font-weight:700; color:#00d4ff; letter-spacing:2px; margin-bottom:4px; text-transform:uppercase; font-family:'Space Grotesk',sans-serif; }
+  .card-value { font-size:13px; color:#ddd; line-height:1.85; white-space:pre-wrap; }
+
+  @keyframes pulse { 0%,100%{opacity:.15;transform:scale(.7)} 50%{opacity:1;transform:scale(1)} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <div class="header-label ff">Chiropractic Group · Corporate Site Interview</div>
+      <div class="header-title ff">AI Interview System
+        <span class="phase-tag phase-interview ff" id="phaseTag">INTERVIEW</span>
+      </div>
+      <div class="header-sub">整骨院グループ コーポレートサイト専用</div>
+    </div>
+    <div class="header-btns">
+      <button class="btn-sm btn-gas" onclick="toggleGas()">⚙️ GAS設定</button>
+      <button class="btn-sm btn-reset" id="btnReset" onclick="resetAll()">🔄 最初から</button>
+    </div>
+  </div>
+</div>
+
+<div class="gas-panel" id="gasPanel">
+  <div class="gas-label ff">⚙️ GAS URL SETTING</div>
+  <div class="gas-row">
+    <input class="gas-input" id="gasInput" placeholder="https://script.google.com/macros/s/xxxxx/exec">
+    <button class="gas-save" onclick="saveGas()">保存</button>
+  </div>
+  <div class="gas-hint">GASデプロイ後の「Web App URL」を貼り付けてください</div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-label ff" id="progressLabel">起動中…</div>
+</div>
+
+<div class="chat-wrap" id="chatWrap">
+  <div id="chatMessages"></div>
+  <div id="typingDots" style="display:none">
+    <div class="msg-row">
+      <div class="msg-avatar">🤖</div>
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="input-area" id="inputArea">
+  <div class="input-row">
+    <textarea id="userInput" placeholder="ここに入力（Shift+Enterで改行、Enterで送信）"></textarea>
+    <button class="btn-send ff" id="btnSend" onclick="send()" disabled>SEND</button>
+  </div>
+</div>
+
+<div class="result-wrap" id="resultWrap">
+  <div class="result-header">
+    <div>
+      <div class="result-title ff">✨ Generated Contents</div>
+      <div class="result-group" id="resultGroupName"></div>
+    </div>
+    <button class="btn-save ff" id="btnSave" onclick="saveToSheet()">📊 Save to Sheets</button>
+  </div>
+  <div id="saveAlert"></div>
+  <div class="tabs" id="tabsEl"></div>
+  <div class="tab-content" id="tabContent"></div>
+</div>
+
+<script>
+// APIはNetlify Function経由で呼び出す
+const API_ENDPOINT = '/.netlify/functions/claude';
+
+let gasUrl = localStorage.getItem('gasUrl') || '';
+let conversationHistory = [];
+let phase = 'interview';
+let generated = null;
+let activeTab = 'hero';
+let isLoading = false;
+
+const TABS = [
+  {id:'hero',label:'HERO'},{id:'message',label:'MESSAGE'},{id:'concept',label:'CONCEPT'},
+  {id:'reason',label:'REASON'},{id:'service',label:'SERVICE'},{id:'recruit',label:'RECRUIT'},{id:'extra',label:'OTHER'}
+];
+
+const SYSTEM_PROMPT = `あなたは敏腕のホームページ制作会社のディレクターです。
+整骨院グループのコーポレートサイト制作に向けて、代表者にインタビューを行っています。
+
+【あなたの役割】
+- フレンドリーで熱量のあるプロのディレクターとして会話する
+- 相手の回答に共感・驚き・感心などリアクションしてから次の質問へ
+- 表面的な答えには「もう少し詳しく」と深掘りする
+- 業界用語（柔道整復師、自費診療、交通事故治療など）を自然に使う
+- 短すぎる返答には「具体的なエピソードがあれば」と促す
+
+【収集すべき情報（全部集まったらインタビュー終了）】
+1. グループ名・規模（店舗数・スタッフ数）
+2. HEROキャッチコピー（サイトのトップメッセージ）
+3. HEROサブメッセージ（補足文）
+4. 代表者名・肩書き
+5. 代表ストーリー（起業・グループを大きくした経緯）
+6. 代表ビジョン（5〜10年後の野望）
+7. CONCEPTキャッチコピー（理念・ビジョンを表す言葉）
+8. CONCEPT本文（理念の背景・想い）
+9. REASON（ここで働く理由・強み3〜5つ）
+10. SERVICE（展開している事業内容）
+11. RECRUIT（募集職種・給与・待遇）
+12. その他追加したいコンテンツ
+
+【進行ルール】
+- 一度に聞く質問は1〜2個まで
+- 全情報が集まったら「ありがとうございました！全て揃いました。コンテンツを生成します。」と言い、最後に必ず以下のJSONを出力する
+
+<INTERVIEW_COMPLETE>
+{
+  "groupBasic": "グループ名と規模",
+  "heroCatch": "キャッチコピー案",
+  "heroSub": "補足文案",
+  "ceoName": "代表名・肩書き",
+  "ceoStory": "代表ストーリー",
+  "ceoVision": "代表ビジョン",
+  "conceptCatch": "CONCEPTキャッチ",
+  "conceptBody": "CONCEPT本文",
+  "reasons": "選ばれる理由",
+  "services": "事業内容",
+  "recruit": "募集要項",
+  "extraBlocks": "追加コンテンツ"
+}
+</INTERVIEW_COMPLETE>
+
+【トーン】
+- 敬語だが距離感は近く、「それすごいですね！」「面白い！」など感情表現を使う
+- 若い経営者と話すイメージ（堅すぎない）
+- 整骨院業界への理解・リスペクトを示す`;
+
+// 起動
+document.getElementById('userInput').addEventListener('input', function() {
+  document.getElementById('btnSend').disabled = !this.value.trim() || isLoading;
+});
+document.getElementById('userInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+startInterview();
+
+async function startInterview() {
+  setLoading(true);
+  const firstMsg = await callClaude([{ role:'user', content:'インタビューを始めてください。まず自己紹介と最初の質問をしてください。' }]);
+  conversationHistory = [
+    { role:'user', content:'インタビューを始めてください。まず自己紹介と最初の質問をしてください。' },
+    { role:'assistant', content:firstMsg }
+  ];
+  addAiMessage(firstMsg);
+  setLoading(false);
+  updateProgress(10);
+}
+
+async function send() {
+  const input = document.getElementById('userInput');
+  const val = input.value.trim();
+  if (!val || isLoading) return;
+  input.value = '';
+  document.getElementById('btnSend').disabled = true;
+  addUserMessage(val);
+  conversationHistory.push({ role:'user', content:val });
+  setLoading(true);
+
+  const aiReply = await callClaude(conversationHistory);
+  conversationHistory.push({ role:'assistant', content:aiReply });
+
+  if (aiReply.includes('<INTERVIEW_COMPLETE>')) {
+    const visibleText = aiReply.split('<INTERVIEW_COMPLETE>')[0].trim();
+    addAiMessage(visibleText);
+    setLoading(false);
+    const jsonMatch = aiReply.match(/<INTERVIEW_COMPLETE>([\s\S]*?)<\/INTERVIEW_COMPLETE>/);
+    if (jsonMatch) {
+      try {
+        const answers = JSON.parse(jsonMatch[1].trim());
+        phase = 'generating';
+        updatePhaseTag('GENERATING');
+        updateProgress(90);
+        document.getElementById('inputArea').style.display = 'none';
+        document.getElementById('btnReset').style.display = 'block';
+        setTimeout(() => addAiMessage('✨ コンテンツを生成しています。少しだけお待ちください…'), 400);
+        showTyping(true);
+        await generateContent(answers);
+      } catch(e) {
+        addAiMessage('⚠️ データの取得に問題がありました。もう少し続けてください。');
+      }
+    }
+  } else {
+    addAiMessage(aiReply);
+    setLoading(false);
+    const progress = Math.min(10 + (conversationHistory.filter(m=>m.role==='user').length * 7), 85);
+    updateProgress(progress);
+  }
+}
+
+async function callClaude(messages) {
+  try {
+    const res = await fetch(API_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: messages
+      })
+    });
+    const data = await res.json();
+    return (data.content || []).map(c => c.text || '').join('');
+  } catch(e) {
+    return '⚠️ 通信エラーが発生しました。もう一度お試しください。';
+  }
+}
+
+async function generateContent(answers) {
+  try {
+    const res = await fetch(API_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: `あなたは採用・コーポレートブランディングのプロコピーライターです。
+整骨院グループのコーポレートサイト向けに、かっこよく・熱量があり・若い求職者や取引先の心を動かすコンテンツを生成してください。
+英語セクション名を使ったスタートアップ・ベンチャー風のトーンで。
+
+【インタビューで集めた情報】
+${JSON.stringify(answers, null, 2)}
+
+以下のJSON形式のみで返してください（コードブロック不要）:
+{"groupName":"","hero":{"catch":"","sub":""},"message":{"name":"","story":"","vision":""},"concept":{"catch":"","body":""},"reasons":[{"title":"","body":""}],"services":[{"name":"","body":""}],"recruit":{"catch":"","jobTypes":"","salary":"","benefits":""},"extra":""}`
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = (data.content || []).map(c => c.text || '').join('');
+    generated = JSON.parse(text.replace(/```json|```/g,'').trim());
+    showTyping(false);
+    phase = 'result';
+    updatePhaseTag('DONE');
+    updateProgress(100);
+    addAiMessage('🎉 コンテンツの生成が完了しました！\n\n各セクションを確認して「SAVE TO SHEETS」でスプレッドシートに保存してください。');
+    showResult();
+  } catch(e) {
+    showTyping(false);
+    addAiMessage('⚠️ コンテンツ生成中にエラーが発生しました。再度お試しください。');
+  }
+}
+
+// ---- UI ----
+function addAiMessage(text) {
+  const wrap = document.getElementById('chatMessages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = `<div class="msg-avatar">🤖</div><div class="msg-bubble">${esc(text)}</div>`;
+  wrap.appendChild(row);
+  scrollChat();
+}
+function addUserMessage(text) {
+  const wrap = document.getElementById('chatMessages');
+  const row = document.createElement('div');
+  row.className = 'msg-row user';
+  row.innerHTML = `<div class="msg-bubble user">${esc(text)}</div>`;
+  wrap.appendChild(row);
+  scrollChat();
+}
+function esc(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+function scrollChat() { const w=document.getElementById('chatWrap'); setTimeout(()=>w.scrollTop=w.scrollHeight,80); }
+function setLoading(on) {
+  isLoading = on;
+  showTyping(on);
+  const btn = document.getElementById('btnSend');
+  const ta = document.getElementById('userInput');
+  btn.disabled = on || !ta.value.trim();
+  ta.disabled = on;
+}
+function showTyping(show) { document.getElementById('typingDots').style.display = show?'block':'none'; if(show)scrollChat(); }
+function updateProgress(pct) {
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('progressLabel').textContent =
+    phase==='result' ? '✅ DONE' : phase==='generating' ? '生成中…' : 'INTERVIEW中';
+}
+function updatePhaseTag(label) {
+  const el = document.getElementById('phaseTag');
+  el.textContent = label;
+  el.className = 'phase-tag ff ' + (label==='INTERVIEW'?'phase-interview':label==='GENERATING'?'phase-generating':'phase-done');
+}
+function toggleGas() {
+  const p = document.getElementById('gasPanel');
+  p.style.display = p.style.display==='block' ? 'none' : 'block';
+  if (p.style.display==='block' && gasUrl) document.getElementById('gasInput').value = gasUrl;
+}
+function saveGas() {
+  gasUrl = document.getElementById('gasInput').value.trim();
+  localStorage.setItem('gasUrl', gasUrl);
+  document.getElementById('gasPanel').style.display = 'none';
+}
+function showResult() {
+  const wrap = document.getElementById('resultWrap');
+  wrap.style.display = 'block';
+  if (generated?.groupName) document.getElementById('resultGroupName').textContent = '🏥 ' + generated.groupName;
+  const tabsEl = document.getElementById('tabsEl');
+  tabsEl.innerHTML = '';
+  TABS.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn ff' + (t.id===activeTab?' active':'');
+    btn.textContent = t.label;
+    btn.onclick = () => { activeTab=t.id; document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderTab(); };
+    tabsEl.appendChild(btn);
+  });
+  renderTab();
+  wrap.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderTab() {
+  const g = generated; if(!g) return;
+  const card = (label,value) => `<div class="card"><div class="card-label">${label}</div><div class="card-value">${esc(value||'（未入力）')}</div></div>`;
+  let html = '';
+  switch(activeTab) {
+    case 'hero':    html=card('CATCH COPY',g.hero?.catch)+card('SUB MESSAGE',g.hero?.sub); break;
+    case 'message': html=card('NAME / TITLE',g.message?.name)+card('STORY',g.message?.story)+card('VISION',g.message?.vision); break;
+    case 'concept': html=card('CONCEPT CATCH',g.concept?.catch)+card('CONCEPT BODY',g.concept?.body); break;
+    case 'reason':  html=(g.reasons||[]).map((r,i)=>card(`REASON ${i+1} — ${r.title}`,r.body)).join(''); break;
+    case 'service': html=(g.services||[]).map(s=>card(s.name,s.body)).join(''); break;
+    case 'recruit': html=card('RECRUIT CATCH',g.recruit?.catch)+card('JOB TYPES',g.recruit?.jobTypes)+card('SALARY',g.recruit?.salary)+card('BENEFITS',g.recruit?.benefits); break;
+    case 'extra':   html=card('OTHER CONTENTS',g.extra); break;
+  }
+  document.getElementById('tabContent').innerHTML = html;
+}
+async function saveToSheet() {
+  if (!gasUrl) {
+    showAlert('info','⚙️ GAS URLが設定されていません。「⚙️ GAS設定」からURLを設定してください。');
+    document.getElementById('btnSave').className='btn-save ff no-url';
+    document.getElementById('btnSave').textContent='⚙️ URL未設定';
+    return;
+  }
+  const btn = document.getElementById('btnSave');
+  btn.textContent='⏳ Saving…'; btn.disabled=true;
+  try {
+    const now = new Date().toLocaleString('ja-JP');
+    const g = generated;
+    const rows = [
+      [now,'基本情報','グループ名',g.groupName||''],
+      [now,'HERO','キャッチコピー',g.hero?.catch||''],
+      [now,'HERO','補足文',g.hero?.sub||''],
+      [now,'MESSAGE','代表名・肩書',g.message?.name||''],
+      [now,'MESSAGE','代表ストーリー',g.message?.story||''],
+      [now,'MESSAGE','代表ビジョン',g.message?.vision||''],
+      [now,'CONCEPT','キャッチコピー',g.concept?.catch||''],
+      [now,'CONCEPT','本文',g.concept?.body||''],
+      ...(g.reasons||[]).map((r,i)=>[now,'REASON',`理由${i+1}：${r.title}`,r.body]),
+      ...(g.services||[]).map(s=>[now,'SERVICE',s.name,s.body]),
+      [now,'RECRUIT','キャッチ',g.recruit?.catch||''],
+      [now,'RECRUIT','募集職種',g.recruit?.jobTypes||''],
+      [now,'RECRUIT','給与',g.recruit?.salary||''],
+      [now,'RECRUIT','待遇・福利厚生',g.recruit?.benefits||''],
+      [now,'OTHER','追加コンテンツ',g.extra||''],
+    ];
+    await fetch(gasUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows})});
+    btn.className='btn-save ff success'; btn.textContent='✅ Saved!';
+    showAlert('success','✅ Googleスプレッドシートへの保存が完了しました！');
+  } catch(e) {
+    btn.className='btn-save ff error-st'; btn.textContent='❌ Error'; btn.disabled=false;
+    showAlert('error','❌ 保存に失敗しました。GAS URLを確認してください。');
+  }
+}
+function showAlert(type,msg) { document.getElementById('saveAlert').innerHTML=`<div class="alert ${type}">${msg}</div>`; }
+function resetAll() {
+  conversationHistory=[]; phase='interview'; generated=null; activeTab='hero'; isLoading=false;
+  document.getElementById('chatMessages').innerHTML='';
+  document.getElementById('typingDots').style.display='none';
+  document.getElementById('inputArea').style.display='block';
+  document.getElementById('userInput').disabled=false;
+  document.getElementById('userInput').value='';
+  document.getElementById('btnSend').disabled=true;
+  document.getElementById('resultWrap').style.display='none';
+  document.getElementById('btnReset').style.display='none';
+  document.getElementById('gasPanel').style.display='none';
+  document.getElementById('saveAlert').innerHTML='';
+  updatePhaseTag('INTERVIEW');
+  updateProgress(0);
+  startInterview();
+}
+</script>
+</body>
+</html>
